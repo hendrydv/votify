@@ -1,26 +1,27 @@
-import React from "react";
-import logo from "../Assets/cover.png";
-import InstagramSVG from "../Assets/instagramSVG";
-import FacebookSVG from "../Assets/facebookSVG";
+import React, { useEffect, useRef } from 'react';
+import Archive from '../Component/Archive';
+import Footer from '../Component/Footer';
+import Hero from '../Component/Hero';
 
-function TimeOver() {
+function TimeOver({ closedWhileVoting }) {
+    const titleRef = useRef(null);
+
+    useEffect(() => {
+        if (!closedWhileVoting) return;
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        titleRef.current.focus({ preventScroll: true });
+    }, [closedWhileVoting]);
+
     return (
-        <div className="h-screen mx-auto flex flex-col justify-center items-center text-center gap-4 p-8">
-            <div className="flex justify-around">
-                <img src={logo} alt="Caravan" className="w-1/2"/>
-                <div className="flex flex-col gap-2 justify-around items-center w-1/6">
-                    <a href="https://www.instagram.com/caravankz.nl/" target="_blank" rel="noreferrer">
-                        <InstagramSVG color="white" size="100%"/>
-                    </a>
-                    <a href="https://www.facebook.com/carbidploegfeankleaster" target="_blank" rel="noreferrer">
-                        <FacebookSVG color="white" size="100%"/>
-                    </a>
-                </div>
-            </div>
-            <h1 className="text-4xl">De stembussen zijn gesloten!</h1>
-            <p className="text-lg">Er kan niet meer gestemd worden, de uitslag wordt op 31 december bekend gemaakt bij
-                het carbid schieten in Feankleaster.</p>
-        </div>
+        <>
+            <Hero>
+                <h1 ref={titleRef} tabIndex={-1}>De stembussen zijn gesloten!</h1>
+                {closedWhileVoting && <p>Je laatste wijziging is niet opgeslagen. Een lijst die je eerder hebt verstuurd, blijft bewaard.</p>}
+                <p>De uitslag hoor je op 31 december bij het carbidschieten in Feankleaster.</p>
+            </Hero>
+            <main><Archive /></main>
+            <Footer />
+        </>
     );
 }
 

@@ -16,7 +16,7 @@ function TimeOver({ closedWhileVoting }) {
         <>
             <Hero>
                 <h1 ref={titleRef} tabIndex={-1}>De stembussen zijn gesloten!</h1>
-                {closedWhileVoting && <p>Je laatste wijziging is niet opgeslagen. Een lijst die je eerder hebt verstuurd, blijft bewaard.</p>}
+                {closedWhileVoting && <p>Je laatste wijziging is niet opgeslagen. Een lijst die eerder is opgeslagen, blijft bewaard.</p>}
                 <p>De uitslag hoor je op 31 december bij het carbidschieten in Feankleaster.</p>
             </Hero>
             <main><Archive /></main>

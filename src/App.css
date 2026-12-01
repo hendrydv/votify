@@ -148,6 +148,7 @@ a, button, input { -webkit-tap-highlight-color: transparent; touch-action: manip
 .tape-2024 { --tape: #f56cb0; }
 .tape-2023 { --tape: #c39ae0; }
 .tape-2022 { --tape: #ffd08a; }
+.tape-2021 { --tape: #7fd6c2; }
 .tape:hover { transform: translateY(-7px) rotate(-1.5deg); }
 .tape-label { display: flex; flex-direction: column; padding: 8px 10px 4px; border-radius: 7px; border-bottom: 6px double var(--tape); background: #fff; }
 .tape-label small { font-size: .75rem; line-height: 1.2; }
@@ -230,6 +231,11 @@ a, button, input { -webkit-tap-highlight-color: transparent; touch-action: manip
   .tapes { grid-template-columns: 1fr; }
 }
 
+/* Met twee kolommen staat de laatste cassette alleen, dus zet hem in het midden. */
+@media (min-width: 360px) and (max-width: 899px) {
+  .tapes li:last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 7px); }
+}
+
 @media (min-width: 600px) {
   .console { padding: 20px; width: min(1180px, 100% - 40px); }
   .panel { padding: 26px; }
@@ -265,7 +271,7 @@ a, button, input { -webkit-tap-highlight-color: transparent; touch-action: manip
   .vehicle { left: 72%; width: 430px; transform: translateX(-50%); }
   .console-grid { grid-template-columns: 1fr 1fr; align-items: start; gap: 20px; margin-top: 20px; }
   .knob { display: block; }
-  .tapes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+  .tapes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
 @keyframes drive { to { transform: translateX(-1600px); } }

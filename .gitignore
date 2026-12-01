@@ -23,3 +23,10 @@ yarn-debug.log*
 yarn-error.log*
 
 .env
+.env.*
+!.env.example
+
+# lokale back-ups en sleutels, nooit committen
+/var/
+*-firebase-adminsdk-*.json
+*-default-rtdb-export*.json

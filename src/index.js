@@ -1,29 +1,24 @@
-import React from 'react';
-import {
-    BrowserRouter as Router,
-    Route, Routes,
-} from "react-router-dom";
+import React, { lazy, Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
+import { BrowserRouter as Router, Navigate, Route, Routes } from 'react-router-dom';
+import '@fontsource/bebas-neue';
+import '@fontsource-variable/rubik';
 import './index.css';
+import './App.css';
 import Voter from './Pages/Voter';
-import Dashboard from './Pages/Dashboard';
-import reportWebVitals from './reportWebVitals';
-import TimeOver from "./Pages/TimeOver";
-import Create from "./Pages/Create";
 
-const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(
+// Stemmers hoeven de code van het dashboard niet te laden.
+const Dashboard = lazy(() => import('./Pages/Dashboard'));
+
+ReactDOM.createRoot(document.getElementById('root')).render(
     <Router>
-        <Routes>
-            <Route path="/" element={<Voter />} />
-            {/*<Route path="/" element={<TimeOver />} />*/}
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/create" element={<Create />} />
-        </Routes>
+        <Suspense fallback={null}>
+            <Routes>
+                <Route path="/" element={<Voter />} />
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/create" element={<Navigate to="/dashboard" replace />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+        </Suspense>
     </Router>
 );
-
-// If you want to start measuring performance in your app, pass a function
-// to log results (for example: reportWebVitals(console.log))
-// or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
-reportWebVitals();

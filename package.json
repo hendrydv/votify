@@ -2,32 +2,26 @@
   "name": "votify",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "dependencies": {
-    "@testing-library/jest-dom": "^5.17.0",
-    "@testing-library/react": "^13.4.0",
-    "@testing-library/user-event": "^13.5.0",
-    "axios": "^1.7.8",
-    "browser-signature": "^1.0.7",
-    "buffer": "^6.0.3",
-    "detectincognitojs": "^1.3.7",
-    "firebase": "^11.0.2",
-    "js-cookie": "^3.0.5",
-    "lodash": "^4.17.21",
+    "@fontsource-variable/rubik": "^5.3.0",
+    "@fontsource/bebas-neue": "^5.3.0",
+    "firebase-admin": "^13.10.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.0.2",
     "react-scripts": "5.0.1",
     "react-sortablejs": "^6.1.4",
-    "react-toastify": "^10.0.6",
-    "request": "^2.88.2",
-    "sortablejs": "^1.15.6",
-    "web-vitals": "^2.1.4"
+    "sortablejs": "^1.15.6"
   },
   "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test test/*.test.js",
+    "eject": "react-scripts eject",
+    "demo": "npm run build && node scripts/demo.js"
   },
   "eslintConfig": {
     "extends": [

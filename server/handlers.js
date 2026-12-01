@@ -11,6 +11,11 @@ const HOUR = 3600e3;
 const CLEANUP_DELAY = 60e3;
 const VOTER_MAX_AGE = 365 * 24 * 3600;
 const ADMIN_MAX_AGE = 12 * 3600;
+const INVITE_MAX_AGE = 7 * 24 * HOUR;
+const CONNECT_MAX_AGE = 10 * 60;
+// Langer dan maxDuration in vercel.json: daarna is een poging zeker afgebroken.
+const CREATE_TIMEOUT = 60e3;
+const PLAYLIST_SIZE = 100;
 const STATUSES = ['counted', 'pending', 'rejected'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -107,7 +112,7 @@ function isStale(toplist, votes) {
     return signature(toplist.entries || []) !== signature(tally(votes));
 }
 
-module.exports = function createHandlers({ store, searchTracks, env, getIp, now = Date.now, secure = true }) {
+module.exports = function createHandlers({ store, searchTracks, playlistApi, env, getIp, getOrigin, now = Date.now, secure = true }) {
     const config = () => {
         if ((env.APP_SECRET || '').length < 32) throw new Error('APP_SECRET ontbreekt of is korter dan 32 tekens');
         if (!/^[a-z0-9-]+$/.test(env.EDITION || '')) throw new Error('EDITION ontbreekt of is ongeldig');
@@ -142,6 +147,10 @@ module.exports = function createHandlers({ store, searchTracks, env, getIp, now 
             status = error instanceof HttpError ? error.status : 500;
             body = { error: status === 500 ? 'Er ging iets mis. Probeer het later opnieuw.' : error.message, ...error.details };
             if (status === 500) console.error(error.message);
+        }
+        if (body.redirect) {
+            status = 303;
+            res.setHeader('Location', body.redirect);
         }
         res.statusCode = status;
         res.end(JSON.stringify(body));
@@ -208,14 +217,65 @@ module.exports = function createHandlers({ store, searchTracks, env, getIp, now 
         return env.ADMIN_PASSWORD;
     };
 
+    const playlistName = () => `Caravan Top 100 ${env.EDITION}`;
+    const isCreating = (playlist) => playlist?.status === 'creating' && now() - playlist.claimedAt < CREATE_TIMEOUT;
+    const isInvite = (playlist, token) => typeof token === 'string' && !!playlist?.inviteHash
+        && matches(playlist.inviteHash, hmac('invite', token)) && now() < playlist.expiresAt;
+
+    const findInvite = async (token) => {
+        const playlist = await store.get(at('playlist'));
+        if (!isInvite(playlist, token)) throw new HttpError(404, 'Deze link werkt niet meer. Vraag om een nieuwe link.');
+        return playlist;
+    };
+
+    // Maakt de playlist en geeft een korte code voor de melding terug, of niets als alles is gelukt.
+    const createPlaylist = async (token, code, redirectUri) => {
+        const claimId = crypto.randomUUID();
+        const finish = (changes) => store.transaction(at('playlist'), (current) => (
+            current?.claimId === claimId ? { ...current, claimId: null, claimedAt: null, ...changes } : current
+        ));
+        // Met deze transactie kan maar één verzoek tegelijk de playlist maken.
+        const claimed = await store.transaction(at('playlist'), (current) => (
+            isInvite(current, token) && current.status !== 'done' && !isCreating(current)
+                ? { ...current, status: 'creating', claimId, claimedAt: now() }
+                : current
+        ));
+        if (claimed?.claimId !== claimId) return claimed?.status === 'done' ? undefined : 'bezig';
+
+        let result;
+        try {
+            const toplist = await store.get(at('toplist'));
+            result = await playlistApi.create({
+                code,
+                redirectUri,
+                name: playlistName(),
+                description: 'De Top 100 van de Caravan in Kollumersweach.',
+                trackIds: toplist.entries.slice(0, PLAYLIST_SIZE).map(({ song }) => song.id),
+            });
+        } catch (error) {
+            console.error(`Playlist maken mislukt: ${error.message}`);
+            await finish({ status: 'invited' });
+            return error.status === 403 ? 'geen-toegang' : 'storing';
+        }
+        await finish({
+            status: 'done', hasCover: result.hasCover, url: `https://open.spotify.com/playlist/${result.id}`,
+        });
+        return undefined;
+    };
+
     const adminState = async () => {
-        const [votes, toplist] = await Promise.all([store.get(at('votes')), store.get(at('toplist'))]);
+        const [votes, toplist, playlist] = await Promise.all([
+            store.get(at('votes')), store.get(at('toplist')), store.get(at('playlist')),
+        ]);
         return {
             closed: isClosed(),
             stale: isStale(toplist, votes || {}),
             toplist: toplist && {
                 ...toplist,
                 entries: (toplist.entries || []).map(({ song, count }) => ({ song: forAdmin(song), count })),
+            },
+            playlist: playlist && {
+                status: playlist.status, expiresAt: playlist.expiresAt, url: playlist.url, hasCover: playlist.hasCover,
             },
             votes: Object.entries(votes || {}).map(([id, { signalHash, songs, ...vote }]) => (
                 { id, ...vote, songs: songs.map(forAdmin) }
@@ -256,6 +316,19 @@ module.exports = function createHandlers({ store, searchTracks, env, getIp, now 
             // Firebase kan eerst null meegeven. Geef dan geen undefined terug, want dan stopt de transactie.
             const saved = await store.transaction(at('toplist'), (current) => (current?.revision === revision ? next : current));
             if (saved?.revision !== next.revision) throw conflict();
+        },
+        async createInvite({ replace }) {
+            const toplist = await store.get(at('toplist'));
+            if (!toplist?.entries?.length) throw new HttpError(400, 'Maak eerst de toplijst.');
+            const inviteToken = crypto.randomBytes(32).toString('base64url');
+            const invite = { status: 'invited', inviteHash: hmac('invite', inviteToken), expiresAt: now() + INVITE_MAX_AGE };
+            const saved = await store.transaction(at('playlist'), (current) => (
+                isCreating(current) || (current?.status === 'done' && replace !== true) ? current : invite
+            ));
+            if (saved.inviteHash !== invite.inviteHash) {
+                throw new HttpError(409, 'De playlist is al gemaakt of wordt nu gemaakt. Vernieuw het dashboard.');
+            }
+            return { inviteToken };
         },
         async cleanup() {
             if (!(closesAt() + CLEANUP_DELAY <= now())) {
@@ -326,6 +399,55 @@ module.exports = function createHandlers({ store, searchTracks, env, getIp, now 
                 return { ok: true };
             },
         }),
+        playlist: route({
+            async POST(req, res) {
+                const { token, action } = await readBody(req);
+                const playlist = await findInvite(token);
+                if (action !== 'start') {
+                    const toplist = await store.get(at('toplist'));
+                    return {
+                        name: playlistName(),
+                        count: Math.min(toplist?.entries?.length || 0, PLAYLIST_SIZE),
+                        status: playlist.status,
+                        url: playlist.url,
+                        hasCover: playlist.hasCover,
+                    };
+                }
+                if (playlist.status === 'done') throw new HttpError(409, 'De playlist is al gemaakt.');
+                if (isCreating(playlist)) throw new HttpError(409, 'De playlist wordt al gemaakt. Wacht een minuut.');
+
+                // De cookie bewijst straks dat dezelfde browser terugkomt van Spotify.
+                const state = crypto.randomBytes(32).toString('base64url');
+                setCookie(res, 'spotify', `${token}.${state}`, CONNECT_MAX_AGE, 'Lax');
+                return { url: playlistApi.authorizeUrl({ redirectUri: `${getOrigin(req)}/api/callback`, state }) };
+            },
+        }),
+        callback: route({
+            async GET(req, res) {
+                const query = new URLSearchParams(req.url.split('?')[1]);
+                const [token, state] = (readCookie(req, 'spotify') || '').split('.');
+                setCookie(res, 'spotify', '', 0, 'Lax');
+                if (!token || !state || !matches(state, query.get('state') || '')) {
+                    return { redirect: '/playlist?melding=verlopen' };
+                }
+
+                let message;
+                if (query.get('error')) {
+                    message = query.get('error') === 'access_denied' ? 'geweigerd' : 'storing';
+                } else if (!query.get('code')) {
+                    message = 'storing';
+                } else {
+                    try {
+                        message = await createPlaylist(token, query.get('code'), `${getOrigin(req)}/api/callback`);
+                    } catch (error) {
+                        console.error(error.message);
+                        message = 'storing';
+                    }
+                }
+                // Alles na # blijft in de browser en staat niet in serverlogs.
+                return { redirect: `/playlist${message ? `?melding=${message}` : ''}#${encodeURIComponent(token)}` };
+            },
+        }),
         admin: route({
             async GET(req) {
                 requireAdmin(req);
@@ -335,8 +457,8 @@ module.exports = function createHandlers({ store, searchTracks, env, getIp, now 
                 requireAdmin(req);
                 const body = await readBody(req, MAX_ADMIN_BODY);
                 if (typeof body.action !== 'string' || !Object.hasOwn(actions, body.action)) throw new HttpError(400, 'Deze actie bestaat niet.');
-                await actions[body.action](body);
-                return adminState();
+                const extra = await actions[body.action](body);
+                return { ...await adminState(), ...extra };
             },
         }),
     };

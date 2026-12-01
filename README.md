@@ -43,6 +43,17 @@ Gaat er iets mis? Haal dan `VOTING_CLOSES_AT` weg en zet de site opnieuw online.
 
 Verwijder na de uitslag de controlegegevens in het dashboard. Dat gaat niet vanzelf. Als je daarna opnieuw inlogt, wordt er weer een hash van je IP-adres opgeslagen om inlogpogingen te tellen. Log daarna dus niet meer in, of verwijder de gegevens opnieuw.
 
+## Spotify-playlist maken
+
+Vanuit het dashboard kan de opgeslagen Top 100 in het Spotify-account van iemand anders worden gezet. Je hebt daarvoor geen inloggegevens van die persoon nodig.
+
+1. Open je app in het [Spotify-dashboard](https://developer.spotify.com/dashboard). Voeg bij de instellingen deze **Redirect URI** toe, met je eigen domein: `https://<domein>/api/callback`. Het adres moet precies kloppen.
+2. Voeg bij **User Management** de naam en het e-mailadres van het Spotify-account toe. In development mode kunnen maximaal 5 gebruikers inloggen.
+3. Controleer de toplijst, maak in het dashboard onder **Toplijst** een link en stuur die alleen naar die persoon. De link werkt 7 dagen en kan één playlist maken.
+4. Die persoon opent de link, logt in bij Spotify en geeft toestemming.
+
+De site gebruikt de toegang tot het Spotify-account één keer en bewaart die niet. Pas voor een nieuwe editie ook `server/playlist-cover.jpg` aan. De afbeelding mag na omzetting naar Base64 maximaal 256 KB groot zijn.
+
 ## Bekende beperkingen
 
 - **Dashboard:** het laadt alle stemmen in één keer en Vercel staat maximaal 4,5 MB per antwoord toe. Er is nog geen limiet op het totale aantal stemmen. Verwacht je er meer dan ongeveer 1.000, of zie je misbruik, voeg dan eerst pagina's toe.

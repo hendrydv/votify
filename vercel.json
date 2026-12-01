@@ -1,4 +1,4 @@
 {
-  "functions": { "api/*.js": { "maxDuration": 30 } },
+  "functions": { "api/*.js": { "maxDuration": 30, "includeFiles": "server/playlist-cover.jpg" } },
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
 }

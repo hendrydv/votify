@@ -7,6 +7,7 @@ import SavedSongs, { MAX_SAVED_SONGS } from '../Component/SavedSongs';
 import SearchField from '../Component/SearchField';
 import Tuner from '../Component/Tuner';
 import { request } from '../Service/ApiService';
+import { canRetry, createAutoSave } from '../Service/AutoSave';
 import { getSignals } from '../Service/SignalService';
 import TimeOver from './TimeOver';
 
@@ -15,16 +16,39 @@ const formatDate = (time) => new Intl.DateTimeFormat('nl-NL', {
     day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam',
 }).format(time);
 
+// Zonder cookies zou elke automatische opslag als nieuwe stem binnenkomen.
+const AUTO_SAVE = navigator.cookieEnabled;
+
 function Voter() {
     const [page, setPage] = useState({ status: 'loading' });
     const [songs, setSongs] = useState([]);
     const [savedIds, setSavedIds] = useState('');
-    const [sending, setSending] = useState(false);
+    const [finishing, setFinishing] = useState(false);
     const [error, setError] = useState('');
     const [showBoom, setShowBoom] = useState(false);
     const searchRef = useRef(null);
     const consoleRef = useRef(null);
-    const sendingRef = useRef(false);
+    const finishingRef = useRef(false);
+    const saverRef = useRef(null);
+    saverRef.current ??= createAutoSave({
+        enabled: AUTO_SAVE,
+        // Met keepalive kan het opslaan doorgaan als de pagina sluit.
+        save: (list) => request('vote', { method: 'PUT', keepalive: true, body: { songs: list, signals: getSignals() } }),
+        onSaved: (list) => {
+            setSavedIds(idsOf(list));
+            setError('');
+        },
+        onError: (saveError) => {
+            if (saveError.closed) {
+                setPage({ status: 'closed', closedWhileVoting: true });
+                return;
+            }
+            // Na een storing is niet zeker welke lijst de server heeft, dus sla ook een teruggedraaide wijziging op.
+            if (canRetry(saveError)) setSavedIds(null);
+            setError(saveError.message);
+        },
+    });
+    const saver = saverRef.current;
 
     const isSaved = songs.length > 0 && idsOf(songs) === savedIds;
 
@@ -38,6 +62,21 @@ function Voter() {
     }, []);
 
     useEffect(load, [load]);
+
+    useEffect(() => {
+        if (page.status === 'ready') saver.change(songs.length > 0 && !isSaved ? songs : null);
+    }, [saver, page.status, songs, isSaved]);
+
+    useEffect(() => {
+        // Op telefoons is dit vaak het laatste moment voordat de pagina stopt.
+        const leaveWhenHidden = () => document.visibilityState === 'hidden' && saver.leave();
+        document.addEventListener('visibilitychange', leaveWhenHidden);
+        window.addEventListener('pagehide', saver.leave);
+        return () => {
+            document.removeEventListener('visibilitychange', leaveWhenHidden);
+            window.removeEventListener('pagehide', saver.leave);
+        };
+    }, [saver]);
 
     const retry = () => {
         consoleRef.current.focus({ preventScroll: true });
@@ -61,36 +100,29 @@ function Voter() {
         searchRef.current.closest('section').scrollIntoView();
     };
 
-    const send = async () => {
-        if (sendingRef.current || isSaved) return;
-        sendingRef.current = true;
-        setSending(true);
+    const finish = async () => {
+        if (finishingRef.current) return;
+        finishingRef.current = true;
+        setFinishing(true);
         setError('');
-        try {
-            const vote = await request('vote', { method: 'PUT', body: { songs, signals: getSignals() } });
-            setSavedIds(idsOf(vote.songs));
-            setShowBoom(true);
-        } catch (sendError) {
-            if (sendError.closed) setPage({ status: 'closed', closedWhileVoting: true });
-            else setError(sendError.message);
-        } finally {
-            sendingRef.current = false;
-            setSending(false);
-        }
+        if (await saver.flush()) setShowBoom(true);
+        finishingRef.current = false;
+        setFinishing(false);
     };
 
     if (page.status === 'closed') return <TimeOver closedWhileVoting={page.closedWhileVoting} />;
 
-    let status = 'Nog niet verstuurd';
+    let status = AUTO_SAVE ? 'Opslaan…' : 'Nog niet opgeslagen';
     if (songs.length === 0) status = savedIds ? 'Je vorige stem blijft staan' : 'Nog niets gekozen';
-    if (isSaved) status = 'Je stem is ontvangen';
+    if (isSaved) status = AUTO_SAVE ? 'Automatisch opgeslagen' : 'Opgeslagen';
 
     return (
         <>
             <Hero>
                 <h1>Jouw 10.<br />Onze Top 100.</h1>
                 <p>
-                    Welke nummers mogen mee in de caravan? Kies je favorieten en verstuur je lijst.
+                    Welke nummers mogen mee in de caravan? Kies je favorieten.{' '}
+                    {AUTO_SAVE ? 'Je lijst wordt automatisch opgeslagen.' : 'Klik daarna op Klaar om je lijst op te slaan.'}
                     {page.closesAt && <> Stemmen kan tot <b>{formatDate(page.closesAt)}</b>.</>}
                 </p>
             </Hero>
@@ -121,7 +153,7 @@ function Voter() {
             <Footer />
 
             {page.status === 'ready' && (
-                <div className="vote-bar" role="region" aria-label="Je stem versturen">
+                <div className="vote-bar" role="region" aria-label="Je stem">
                     <div className="vote-bar-inner">
                         <strong key={songs.length} className="vote-count" aria-hidden="true">
                             {songs.length}<small>/{MAX_SAVED_SONGS}</small>
@@ -135,8 +167,8 @@ function Voter() {
                         {songs.length === 0 ? (
                             <button type="button" className="button" onClick={focusSearch}>Kies nummers</button>
                         ) : (
-                            <button type="button" className="button" onClick={send} aria-disabled={sending || isSaved}>
-                                {sending ? 'Versturen…' : isSaved ? 'Verstuurd ✓' : 'Verstuur lijst'}
+                            <button type="button" className="button" onClick={finish} aria-disabled={finishing}>
+                                {finishing ? 'Opslaan…' : 'Klaar!'}
                             </button>
                         )}
                     </div>

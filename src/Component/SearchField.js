@@ -74,7 +74,6 @@ function SearchField({ inputRef, chosenIds, isFull, onAdd }) {
                 })}
             </ul>
             {isFull && result.songs.length > 0 && <p className="hint">Je lijst is vol. Haal eerst een nummer weg.</p>}
-            <p className="credit">Nummers en hoezen komen van Spotify.</p>
         </section>
     );
 }

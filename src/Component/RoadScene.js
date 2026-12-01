@@ -102,6 +102,19 @@ const Person = ({ x, color, children }) => (
 // Handen op de oren.
 const CoveredEars = () => <path d="M-5 -27 L-12 -31 L-6 -36M5 -27 L12 -31 L6 -36" />;
 
+const Shot = () => (
+    <>
+        <g className="shot-smoke" fill="#fff">
+            <circle cx="46" r="10" /><circle cx="58" cy="-8" r="8" /><circle cx="60" cy="8" r="9" />
+        </g>
+        <g className="shot-blast">
+            <path d="M34 0 L44 -18 L52 -9 L68 -15 L63 -4 L80 0 L63 5 L68 16 L52 9 L44 18Z" fill="#ea2117" />
+            <path d="M36 0 L46 -9 L53 -4 L66 0 L53 5 L46 9Z" fill="#ffe9a8" />
+        </g>
+        <Ball className="shot-ball" x={40} y={0} size={10} />
+    </>
+);
+
 const Carbide = ({ x, y, delay }) => (
     <g transform={`translate(${x} ${y})`} style={{ '--delay': delay }}>
         <Person x={-104} color="#f56cb0"><CoveredEars /></Person>
@@ -112,14 +125,7 @@ const Carbide = ({ x, y, delay }) => (
         </Person>
         <path d="M6 -24 L16 0M6 -24 L0 0" stroke="#12061b" strokeWidth="4" strokeLinecap="round" />
         <g transform="translate(0 -24) rotate(-32)">
-            <g className="shot-smoke" fill="#fff">
-                <circle cx="46" r="10" /><circle cx="58" cy="-8" r="8" /><circle cx="60" cy="8" r="9" />
-            </g>
-            <g className="shot-blast">
-                <path d="M34 0 L44 -18 L52 -9 L68 -15 L63 -4 L80 0 L63 5 L68 16 L52 9 L44 18Z" fill="#ea2117" />
-                <path d="M36 0 L46 -9 L53 -4 L66 0 L53 5 L46 9Z" fill="#ffe9a8" />
-            </g>
-            <Ball className="shot-ball" x={40} y={0} size={10} />
+            <Shot />
             <g className="shot-churn">
                 <path d="M-34 -12 H8 Q15 -11 19 -7 H32 V7 H19 Q15 11 8 12 H-34 Q-38 0 -34 -12Z" fill="#d9d3e3" stroke="#12061b" strokeWidth="3" strokeLinejoin="round" />
                 <path d="M-24 -12V12M2 -12V12" stroke="#12061b" strokeWidth="2" />
@@ -154,21 +160,33 @@ const Vehicle = () => (
             <linearGradient id="beam"><stop stopColor="#ffe9a8" stopOpacity=".85" /><stop offset="1" stopColor="#ffe9a8" stopOpacity="0" /></linearGradient>
         </defs>
         <g className="notes" fill="#fff" fontSize="26"><text x="90" y="24">♪</text><text x="140" y="24">♫</text><text x="60" y="24">♪</text></g>
-        <path d="M396 100 L520 84 V132 L396 112Z" fill="url(#beam)" />
+        <path d="M416 94 L520 80 V128 L416 106Z" fill="url(#beam)" />
         <path d="M196 122H246" stroke="#d9d3e3" strokeWidth="6" />
         <g className="caravan">
             <path d="M22 126 V62 Q22 30 56 30 H158 Q200 30 204 74 V126Z" fill="#fff" stroke="#12061b" strokeWidth="5" />
-            <path d="M25 88H202V104H25Z" fill="#ea2117" />
+            <path d="M25 88H202V104H25Z" fill="#2fa84f" />
             <rect x="42" y="48" width="56" height="30" rx="7" fill="#ffd08a" stroke="#12061b" strokeWidth="4" />
-            <path d="M120 124V56a8 8 0 0 1 8-8h22a8 8 0 0 1 8 8v68" fill="#f56cb0" stroke="#12061b" strokeWidth="4" />
+            <path d="M120 124V56a8 8 0 0 1 8-8h22a8 8 0 0 1 8 8v68" fill="#fff" stroke="#12061b" strokeWidth="4" />
             <circle cx="150" cy="90" r="3" fill="#12061b" />
         </g>
         <g className="car">
-            <path d="M240 126 V96 Q242 84 258 82 L284 52 Q288 47 296 47 H340 Q347 47 352 52 L376 82 Q402 86 404 104 V126Z" fill="#ea2117" stroke="#12061b" strokeWidth="5" strokeLinejoin="round" />
-            <path d="M272 82 L291 59H314V82Z M323 82V59H339L360 82Z" fill="#ffd08a" stroke="#12061b" strokeWidth="3" />
-            <circle cx="396" cy="104" r="6" fill="#ffe9a8" />
+            {/* De carrosserie komt hierna, zodat het kanon uit de voorruit steekt. */}
+            <g transform="translate(356 66) rotate(-24) scale(1.2)" style={{ '--delay': '-4.2s' }}>
+                <Shot />
+                <g className="shot-churn" fill="#d9d3e3" stroke="#12061b" strokeWidth="3" strokeLinejoin="round">
+                    <path d="M-20 -8 L25 -6 V6 L-20 8Z" />
+                    <path d="M24 -9H32V9H24Z" />
+                </g>
+            </g>
+            <path d="M238 122 V93 Q238 87 246 86 L262 84 L298 59 Q302 56 308 56 H330 Q336 56 340 60 L361 82 L412 86 Q422 87 422 96 V116 Q422 122 416 122Z" fill="#ff7417" stroke="#12061b" strokeWidth="5" strokeLinejoin="round" />
+            <path d="M290 82 L309 63H329L346 82Z" fill="#ffd08a" stroke="#12061b" strokeWidth="3" strokeLinejoin="round" />
+            <path d="M302 84V117H354V84" fill="none" stroke="#12061b" strokeWidth="2" />
+            <text x="328" y="113" textAnchor="middle" fontSize="32" fill="#12061b" stroke="#fff" strokeWidth="3" paintOrder="stroke" style={{ fontFamily: 'var(--display)' }}>01</text>
+            <path d="M241 93h6v11h-6z" fill="#ea2117" />
+            <circle cx="414" cy="100" r="5" fill="#ffe9a8" />
+            <path d="M424 92H431V120H424" fill="none" stroke="#12061b" strokeWidth="5" strokeLinejoin="round" />
         </g>
-        <Wheel x={110} /><Wheel x={280} /><Wheel x={368} />
+        <Wheel x={110} /><Wheel x={278} /><Wheel x={380} />
     </svg>
 );
 

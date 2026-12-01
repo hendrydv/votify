@@ -100,7 +100,6 @@ a, button, input { -webkit-tap-highlight-color: transparent; touch-action: manip
 .panel input::placeholder { color: #6d5878; }
 .hint { margin: 8px 0; color: var(--soft); font-size: .95rem; }
 .is-error { color: #ffb3ad; }
-.credit { margin-top: 14px; color: var(--soft); font-size: .85rem; }
 
 .song { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr) 48px; align-items: center; gap: 12px; padding: 10px; border-radius: 14px; animation: arrive .35s ease-out; }
 .results { display: grid; gap: 8px; }

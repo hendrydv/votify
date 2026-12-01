@@ -186,7 +186,15 @@ test('na 10 inlogpogingen per uur is ook het juiste wachtwoord even geblokkeerd'
     assert.equal((await call('login', { method: 'POST', body: { password: PASSWORD } })).status, 429);
 });
 
-test('een leeg of kort beheerwachtwoord geeft nooit toegang', async () => {
+test('een kort beheerwachtwoord werkt, maar alleen als het klopt', async () => {
+    env.ADMIN_PASSWORD = randomUUID().slice(0, 4);
+    assert.equal((await call('login', { method: 'POST', body: { password: WRONG_PASSWORD } })).status, 401);
+    const { status, cookie } = await call('login', { method: 'POST', body: { password: env.ADMIN_PASSWORD } });
+    assert.equal(status, 200);
+    assert.equal((await call('admin', { cookie })).status, 200);
+});
+
+test('een leeg beheerwachtwoord geeft nooit toegang', async () => {
     env.ADMIN_PASSWORD = '';
     const { error } = console;
     console.error = () => {};

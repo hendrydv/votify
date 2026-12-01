@@ -204,7 +204,7 @@ module.exports = function createHandlers({ store, searchTracks, env, getIp, now 
     };
 
     const adminPassword = () => {
-        if ((env.ADMIN_PASSWORD || '').length < 16) throw new Error('ADMIN_PASSWORD ontbreekt of is korter dan 16 tekens');
+        if (!env.ADMIN_PASSWORD) throw new Error('ADMIN_PASSWORD ontbreekt');
         return env.ADMIN_PASSWORD;
     };
 

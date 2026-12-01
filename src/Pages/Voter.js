@@ -121,9 +121,9 @@ function Voter() {
             <Hero>
                 <h1>Jouw 10.<br />Onze Top 100.</h1>
                 <p>
-                    Welke nummers mogen mee in de caravan? Kies je favorieten.{' '}
+                    Welke nummers moeten mee in de Caravan Top 100 volgens jou? Kies je favorieten.{' '}
                     {AUTO_SAVE ? 'Je lijst wordt automatisch opgeslagen.' : 'Klik daarna op Klaar om je lijst op te slaan.'}
-                    {page.closesAt && <> Stemmen kan tot <b>{formatDate(page.closesAt)}</b>.</>}
+                    {page.closesAt && <> Stemmen kan t/m <b>{formatDate(page.closesAt)}</b>.</>}
                 </p>
             </Hero>
 

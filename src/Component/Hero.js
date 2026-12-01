@@ -17,7 +17,7 @@ function Hero({ children }) {
             <picture>
                 <source media="(min-width: 700px)" srcSet={banner} width="1600" height="900" />
                 <img className="hero-image" src={mobileBanner} width="1200" height="636" fetchpriority="high"
-                     alt="Autoradio afgestemd op de Caravan Top 100 van 2026, met Piano Man van Harmen en Monica" />
+                     alt="Autoradio afgestemd op de Caravan Top 100 van 2026, met Piano Man van Harm en Monica" />
             </picture>
             <button type="button" className="motion-toggle" onClick={() => setPaused(!paused)}
                     aria-label={paused ? 'Animatie afspelen' : 'Animatie pauzeren'}>

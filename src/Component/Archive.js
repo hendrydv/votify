@@ -5,6 +5,7 @@ const EDITIONS = [
     { year: 2024, id: '0oUbkZWCT4Wx4X57Uh3RHP' },
     { year: 2023, id: '6l7WNi7hdyQpzBWEzjgBFd' },
     { year: 2022, id: '2PtxWrsiO8yg59WiJ3Efu3' },
+    { year: 2021, id: '79odFnaAQy2sMADiSGwC3u' },
 ];
 
 function Archive() {

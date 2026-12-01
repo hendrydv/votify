@@ -187,6 +187,54 @@ function TopList({ state, pending, draft, setDraft, act, busy }) {
     );
 }
 
+function SpotifyPlaylist({ state, hasDraft, act, busy }) {
+    const { playlist, toplist, inviteToken, stale } = state;
+    const [copied, setCopied] = useState(false);
+    const link = inviteToken && `${window.location.origin}/playlist#${inviteToken}`;
+    const isDone = playlist?.status === 'done';
+    const isExpired = playlist && !isDone && playlist.expiresAt < Date.now();
+
+    const create = async () => {
+        const warnings = [
+            hasDraft && 'Je nieuwe volgorde is nog niet opgeslagen en komt dus niet in de playlist.',
+            stale && 'De toplijst is verouderd.',
+            isDone && 'Er is al een playlist. Met een nieuwe link komt er nog een bij. De oude playlist blijft bestaan.',
+            playlist && !isDone && !isExpired && 'De vorige link werkt daarna niet meer.',
+        ].filter(Boolean);
+        if (warnings.length && !window.confirm(`${warnings.join('\n')}\n\nDoorgaan?`)) return;
+        setCopied(false);
+        await act({ action: 'createInvite', replace: isDone }, 'De link is gemaakt.');
+    };
+    const copy = () => navigator.clipboard.writeText(link).then(() => setCopied(true), () => setCopied(false));
+
+    return (
+        <section className="admin-card mt-10" aria-labelledby="playlist-title">
+            <h3 id="playlist-title">Spotify-playlist</h3>
+            {isDone && <p>De playlist is gemaakt. <a className="underline" href={playlist.url} target="_blank" rel="noreferrer">Open op Spotify ↗</a></p>}
+            {isDone && !playlist.hasCover && <p>De afbeelding is niet gelukt. Voeg die in Spotify zelf toe.</p>}
+            {playlist?.status === 'creating' && <p>De playlist wordt gemaakt. Vernieuw het dashboard over een minuut.</p>}
+            {playlist?.status === 'invited' && (
+                <p>{isExpired ? 'De link is verlopen.' : `Er is een link gemaakt. Die werkt tot ${formatTime(playlist.expiresAt)}.`}</p>
+            )}
+            <p className="hint">
+                Maak een link voor degene die de playlist in een eigen Spotify-account wil zetten. Voeg dat account
+                eerst toe in het Spotify-dashboard. De eerste 100 nummers gaan mee, met nummer 1 bovenaan. De opgeslagen
+                volgorde op het moment van toestemming telt. Deel de link alleen met die persoon.
+            </p>
+            <button type="button" className="button-ghost" disabled={busy || !toplist?.entries.length} onClick={create}>
+                {playlist ? 'Nieuwe link maken' : 'Link maken'}
+            </button>
+            {link && (
+                <div className="invite">
+                    <label htmlFor="invite-link">Kopieer de link nu. Na vernieuwen zie je hem niet meer.</label>
+                    <input id="invite-link" type="text" readOnly value={link} onFocus={(event) => event.target.select()} />
+                    <button type="button" className="button" onClick={copy}>{copied ? 'Gekopieerd ✓' : 'Link kopiëren'}</button>
+                </div>
+            )}
+        </section>
+    );
+}
+
 function Dashboard() {
     const [state, setState] = useState(null);
     const [needsLogin, setNeedsLogin] = useState(false);
@@ -297,6 +345,7 @@ function Dashboard() {
                     {tab === 'toplist'
                         ? <TopList state={state} pending={countOf('pending')} draft={draft} setDraft={setDraft} act={act} busy={busy} />
                         : <Votes votes={state.votes} filter={tab} act={act} busy={busy} />}
+                    {tab === 'toplist' && <SpotifyPlaylist state={state} hasDraft={!!draft} act={act} busy={busy} />}
                     {state.closed && (
                         <button type="button" className="button-ghost mt-10" disabled={busy} onClick={cleanup}>Controlegegevens verwijderen</button>
                     )}

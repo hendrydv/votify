@@ -33,6 +33,15 @@ const handlers = createHandlers({
     },
     secure: false,
     getIp: (req) => req.socket.remoteAddress,
+    getOrigin: (req) => `http://${req.headers.host}`,
+    // Nep-Spotify: geeft meteen toestemming en maakt niets echt aan.
+    playlistApi: {
+        authorizeUrl: ({ redirectUri, state }) => `${redirectUri}?${new URLSearchParams({ code: 'demo', state })}`,
+        create: async ({ name, trackIds }) => {
+            console.log(`Demo-playlist: ${name}, ${trackIds.length} nummers`);
+            return { id: 'demo000000000000000000', hasCover: true };
+        },
+    },
     searchTracks: async (query) => {
         if (query === 'fout') throw new Error('Nagebootste zoekfout');
         const found = TRACKS.filter((track) => `${track.name} ${track.artists}`.toLowerCase().includes(query.toLowerCase()));

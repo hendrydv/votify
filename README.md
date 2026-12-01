@@ -25,7 +25,7 @@ Vul deze waarden alleen in bij Vercel, en gebruik nooit het voorvoegsel `REACT_A
 | `APP_SECRET` | Minstens 32 willekeurige tekens. Wijzig deze niet tijdens een editie: dan herkent de site stemmers en eerdere stemmen niet meer, en worden gekozen nummers ongeldig. |
 | `ADMIN_PASSWORD` | Een uniek wachtwoord voor het dashboard. Dit mag niet leeg zijn. |
 | `EDITION` | `2026` |
-| `VOTING_CLOSES_AT` | Bijvoorbeeld `2026-12-27T23:59:00+01:00`. Vermeld altijd de tijdzone. Zonder geldige waarde is stemmen gesloten. |
+| `VOTING_CLOSES_AT` | Bijvoorbeeld `2026-12-26T23:59:59+01:00`. Vermeld altijd de tijdzone. Zonder geldige waarde is stemmen gesloten. |
 
 De site vertrouwt voor het IP-adres op een header van Vercel. Bij een andere host, of met bijvoorbeeld Cloudflare ervoor, moet je `getIp` in `server/index.js` eerst controleren.
 

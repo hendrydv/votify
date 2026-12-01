@@ -29,7 +29,7 @@ const handlers = createHandlers({
         APP_SECRET: randomUUID(),
         ADMIN_PASSWORD,
         EDITION: 'demo',
-        VOTING_CLOSES_AT: process.env.DEMO_CLOSES_AT || '2099-12-27T23:59:00+01:00',
+        VOTING_CLOSES_AT: process.env.DEMO_CLOSES_AT || '2099-12-26T23:59:59+01:00',
     },
     secure: false,
     getIp: (req) => req.socket.remoteAddress,

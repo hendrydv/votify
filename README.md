@@ -56,6 +56,6 @@ De site gebruikt de toegang tot het Spotify-account één keer en bewaart die ni
 
 ## Bekende beperkingen
 
-- **Dubbele versies:** de toplijst telt versies met dezelfde titel en eerste artiest samen, met één stem per persoon. Toevoegingen tussen haakjes of na ` - ` tellen niet mee. Covers en titels met een andere spelling blijven apart.
+- **Dubbele versies:** de toplijst telt versies van hetzelfde nummer samen, met één stem per persoon. De titel mag één letter verschillen (vanaf 10 tekens) en de ene artiestennaam moet in de andere zitten. Toevoegingen tussen haakjes of na ` - ` tellen niet mee. Covers blijven apart.
 - **Dashboard:** het laadt alle stemmen in één keer en Vercel staat maximaal 4,5 MB per antwoord toe. Er is nog geen limiet op het totale aantal stemmen. Verwacht je er meer dan ongeveer 1.000, of zie je misbruik, voeg dan eerst pagina's toe.
 - **Storing bij Firebase:** een stem kan na een foutmelding toch nog worden opgeslagen, ook na sluitingstijd. Controleer na een storing of de toplijst nog klopt en of er nieuwe controlegegevens zijn bijgekomen.

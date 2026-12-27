@@ -94,29 +94,46 @@ function deviceOf(signals, userAgent = '') {
 
 const forAdmin = ({ id, name, artists }) => ({ id, name, artists });
 
-const normalize = (text) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const normalize = (text) => (
+    text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/&/g, ' en ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+);
 
-// Spotify heeft vaak meer versies van een nummer. Zelfde titel en eerste artiest telt als hetzelfde nummer.
 // shortcut: '(Part 2)' en '- Deel 2' vallen ook weg, onderscheid die zodra er zulke nummers in de lijst staan.
-function songKey({ name, artists }) {
-    const title = normalize(name.split(/\s[-–]\s/)[0].replace(/\(.*?\)|\[.*?\]/g, ''));
-    return JSON.stringify([title || normalize(name) || name, normalize(artists[0]) || artists[0]]);
+const describeSong = ({ name, artists }) => ({
+    title: normalize(name.split(/\s[-–]\s/)[0].replace(/\(.*?\)|\[.*?\]/g, '')) || normalize(name) || name,
+    artist: (normalize(artists[0]) || artists[0]).split(' '),
+});
+
+// Eén letter verschil mag alleen in langere titels, en nooit in een cijfer ('Deel 1' en 'Deel 2').
+function similarTitle(a, b) {
+    if (a === b) return true;
+    const shortest = Math.min(a.length, b.length);
+    if (shortest < 10 || a.replace(/\D/g, '') !== b.replace(/\D/g, '')) return false;
+    let start = 0;
+    while (start < shortest && a[start] === b[start]) start += 1;
+    let end = 0;
+    while (end < shortest - start && a.at(-1 - end) === b.at(-1 - end)) end += 1;
+    return Math.max(a.length, b.length) - start - end <= 1;
 }
 
+// 'Lucas en Gea' en 'Lucas en Gea Hulshof' zijn dezelfde artiest: de ene naam zit helemaal in de andere.
+const similarArtist = (a, b) => a.every((word) => b.includes(word)) || b.every((word) => a.includes(word));
+
+// Spotify heeft vaak meer versies van een nummer. Die tellen samen, met één stem per persoon.
 function tally(votes) {
-    const groups = new Map();
+    const groups = [];
     Object.values(votes).filter((vote) => vote.status === 'counted').forEach((vote) => {
         vote.songs.forEach((song) => {
-            const key = songKey(song);
-            const group = groups.get(key) || { voters: new Set(), versions: new Map() };
+            const { title, artist } = describeSong(song);
+            let group = groups.find((other) => similarTitle(title, other.title) && similarArtist(artist, other.artist));
+            if (!group) groups.push(group = { title, artist, voters: new Set(), versions: new Map() });
             const version = group.versions.get(song.id) || { song, count: 0 };
             version.count += 1;
             group.versions.set(song.id, version);
             group.voters.add(vote);
-            groups.set(key, group);
         });
     });
-    return [...groups.values()].map(({ voters, versions }) => ({
+    return groups.map(({ voters, versions }) => ({
         // De meest gekozen versie komt in de toplijst en de playlist.
         song: [...versions.values()].sort((a, b) => b.count - a.count)[0].song,
         count: voters.size,

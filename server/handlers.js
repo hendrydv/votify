@@ -94,16 +94,33 @@ function deviceOf(signals, userAgent = '') {
 
 const forAdmin = ({ id, name, artists }) => ({ id, name, artists });
 
+const normalize = (text) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+// Spotify heeft vaak meer versies van een nummer. Zelfde titel en eerste artiest telt als hetzelfde nummer.
+// shortcut: '(Part 2)' en '- Deel 2' vallen ook weg, onderscheid die zodra er zulke nummers in de lijst staan.
+function songKey({ name, artists }) {
+    const title = normalize(name.split(/\s[-–]\s/)[0].replace(/\(.*?\)|\[.*?\]/g, ''));
+    return JSON.stringify([title || normalize(name) || name, normalize(artists[0]) || artists[0]]);
+}
+
 function tally(votes) {
-    const entries = new Map();
+    const groups = new Map();
     Object.values(votes).filter((vote) => vote.status === 'counted').forEach((vote) => {
         vote.songs.forEach((song) => {
-            const entry = entries.get(song.id) || { song, count: 0 };
-            entry.count += 1;
-            entries.set(song.id, entry);
+            const key = songKey(song);
+            const group = groups.get(key) || { voters: new Set(), versions: new Map() };
+            const version = group.versions.get(song.id) || { song, count: 0 };
+            version.count += 1;
+            group.versions.set(song.id, version);
+            group.voters.add(vote);
+            groups.set(key, group);
         });
     });
-    return [...entries.values()].sort((a, b) => b.count - a.count);
+    return [...groups.values()].map(({ voters, versions }) => ({
+        // De meest gekozen versie komt in de toplijst en de playlist.
+        song: [...versions.values()].sort((a, b) => b.count - a.count)[0].song,
+        count: voters.size,
+    })).sort((a, b) => b.count - a.count);
 }
 
 function isStale(toplist, votes) {

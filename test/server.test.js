@@ -231,6 +231,27 @@ test('de toplijst telt alleen meegetelde stemmen en meldt wanneer hij verouderd 
     assert.equal((await admin(cookie, { action: 'setStatus', ids: [id], status: 'counted' })).body.stale, true);
 });
 
+test('versies van hetzelfde nummer tellen samen, met één stem per persoon en zonder covers', async () => {
+    const song = (n, name, artist = 'Artiest') => ({ id: trackId(n), name, artists: [artist] });
+    const lists = [
+        [song(1, 'Zon en Maan (Album Ferzje) [feat. Iemand]')],
+        [song(2, 'Zon En Maan'), song(3, 'Zón en maan - Remix')],
+        [song(2, 'Zon En Maan'), song(4, 'Zon en Maan', 'Ander')],
+        [song(5, '(…)'), song(6, '???')],
+        [song(7, 'Kristal der Heimat', 'Lucas en Gea Hulshof')],
+        [song(7, 'Kristal der Heimat', 'Lucas en Gea Hulshof')],
+        [song(8, 'Kristall der Heimat', 'Lucas en Gea')],
+        [song(9, 'Zomeravond Deel 1'), song(10, 'Zomeravond Deel 2'), song(11, 'Laat me'), song(12, 'Laat je')],
+    ];
+    await store.update(ROOT, { votes: Object.fromEntries(lists.map((list, i) => [`v${i}`, { status: 'counted', songs: list }])) });
+    const { toplist, stale } = (await createToplist(await login())).body;
+    assert.deepEqual(toplist.entries.map((e) => [e.song.id, e.count]), [
+        [trackId(2), 3], [trackId(7), 3], [trackId(4), 1], [trackId(5), 1], [trackId(6), 1],
+        [trackId(9), 1], [trackId(10), 1], [trackId(11), 1], [trackId(12), 1],
+    ]);
+    assert.equal(stale, false);
+});
+
 test('een aangepaste volgorde wordt alleen opgeslagen als de toplijst klopt', async () => {
     await vote();
     const cookie = await login();
